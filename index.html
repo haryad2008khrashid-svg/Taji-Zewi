@@ -1,0 +1,312 @@
+﻿<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taj Zewi | IT POS</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #d4af37; --bg: #0a0a0b; --card: #161618; --text: #e1e1e1; --accent: #1e1e20; --danger: #ff4444; --success: #4CAF50; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--card); border-left: 1px solid var(--accent); padding: 20px; display: flex; flex-direction: column; }
+        .nav-link { padding: 12px; cursor: pointer; border-radius: 8px; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; transition: 0.3s; }
+        .nav-link:hover, .active-nav { background: var(--accent); color: var(--primary); }
+        .main-container { flex: 1; padding: 25px; overflow-y: auto; display: none; }
+        .stat-card { background: var(--card); padding: 20px; border-radius: 12px; border-bottom: 3px solid var(--primary); margin-bottom: 20px; }
+        .input-box { background: var(--bg); border: 1px solid var(--accent); padding: 10px; color: white; border-radius: 6px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+        .btn { background: var(--primary); color: black; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
+        .btn-red { background: var(--danger); color: white; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .data-table th, .data-table td { padding: 12px; text-align: right; border-bottom: 1px solid var(--accent); }
+        .admin-only { display: none; }
+        .dev-info { font-size: 0.75rem; color: #666; margin-top: 20px; text-align: center; border-top: 1px solid var(--accent); padding-top: 10px; direction: ltr; }
+        @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; width: 100%; color: black !important; background: white; } }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen" style="position:fixed; inset:0; background:var(--bg); display:flex; justify-content:center; align-items:center; z-index:2000;">
+    <div style="background:var(--card); padding:40px; border-radius:20px; width:320px; text-align:center; border:1px solid var(--primary);">
+        <h2 style="color:var(--primary);">TAJ ZEWI LOGIN</h2>
+        <input type="email" id="userEmail" class="input-box" placeholder="ئیمەیڵ">
+        <input type="password" id="userPassword" class="input-box" placeholder="پاسۆرد">
+        <button class="btn" onclick="login()">چوونەژوورەوە</button>
+    </div>
+</div>
+
+<div class="sidebar" id="sidebar" style="display:none;">
+    <h2 style="color:var(--primary); text-align:center;">TAJ ZEWI</h2>
+    <div class="nav-link" onclick="showTab('pos')"><i class="fas fa-cash-register"></i> فرۆشتن</div>
+    <div class="nav-link" onclick="showTab('inventory')"><i class="fas fa-boxes"></i> کۆگا</div>
+    <div class="nav-link" onclick="showTab('categories')"><i class="fas fa-tags"></i> پۆلێنەکان</div>
+    <div class="nav-link" onclick="showTab('debts')"><i class="fas fa-hand-holding-usd"></i> قەرزەکان</div>
+    <div class="nav-link admin-only" onclick="showTab('reports')"><i class="fas fa-chart-bar"></i> داهات</div>
+    
+    <div style="margin-top:auto;">
+        <button class="btn btn-red" onclick="logoutUser()">Logout</button>
+        <div class="dev-info">
+            System Created By Haryad khalid<br>
+            <span style="unicode-bidi: bidi-override; direction: ltr;">0776 692 47 32</span>
+        </div>
+    </div>
+</div>
+
+<div id="mainArea" class="main-container">
+    <div id="tab-pos">
+        <div style="display:grid; grid-template-columns: 1fr 200px; gap:10px;">
+            <input type="text" id="posSearch" class="input-box" placeholder="بارکۆد یان ناو...">
+            <select id="posCatFilter" class="input-box" onchange="posSearchAction()"></select>
+        </div>
+        <div id="posResults" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:10px;"></div>
+        <div class="stat-card" style="margin-top:20px;">
+            <h4>سەبەتەی فرۆشتن</h4>
+            <div id="cartList"></div>
+            <hr>
+            <h3>کۆی گشتی: $<span id="cartTotal">0</span></h3>
+            <button class="btn" onclick="checkout()">وەسڵ و فرۆشتن</button>
+        </div>
+    </div>
+
+    <div id="tab-inventory" style="display:none;">
+        <div class="stat-card">
+            <h4>زیادکردنی کاڵا</h4>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <input type="text" id="pBarcode" class="input-box" placeholder="بارکۆد">
+                <input type="text" id="pName" class="input-box" placeholder="ناو">
+                <select id="pCat" class="input-box"></select>
+                <input type="number" id="pPrice" class="input-box" placeholder="نرخی فرۆشتن">
+                <input type="number" id="pCost" class="input-box admin-only" placeholder="تێچوو">
+                <input type="number" id="pStock" class="input-box" placeholder="بڕ">
+            </div>
+            <button class="btn" onclick="saveProduct()">پاشەکەوت</button>
+        </div>
+        <table class="data-table">
+            <thead><tr><th>بارکۆد</th><th>ناو</th><th>بڕ</th><th>نرخ</th><th>بەروار</th><th>کردار</th></tr></thead>
+            <tbody id="inventoryTable"></tbody>
+        </table>
+    </div>
+
+    <div id="tab-debts" style="display:none;">
+        <div class="stat-card">
+            <h4>تۆمارکردنی قەرز</h4>
+            <input type="text" id="debtBarcode" class="input-box" placeholder="بارکۆد بۆ پڕکردنەوەی خۆکار" oninput="debtSearchProduct()">
+            <input type="text" id="debtName" class="input-box" placeholder="ناوی کڕیار">
+            <input type="text" id="debtPhone" class="input-box" placeholder="تەلەفۆن">
+            <input type="text" id="debtItems" class="input-box" placeholder="کاڵا">
+            <input type="number" id="debtAmount" class="input-box" placeholder="بڕ $">
+            <input type="date" id="debtReturnDate" class="input-box">
+            <button class="btn" onclick="saveDebt()">تۆمارکردن</button>
+        </div>
+        <div id="debtDisplay"></div>
+    </div>
+
+    <div id="tab-reports" style="display:none;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+            <div class="stat-card"><h3>کۆی فرۆش</h3><p id="totalSalesAmt">$0</p></div>
+            <div class="stat-card"><h3>کۆی قازانج</h3><p id="totalProfitAmt" style="color:var(--success);">$0</p></div>
+        </div>
+        <div class="stat-card">
+            <button class="btn btn-red" style="width:auto; margin-bottom:10px;" onclick="deleteAllSales()">سڕینەوەی هەموو مێژوو</button>
+            <div id="salesHistoryList"></div>
+        </div>
+    </div>
+
+    <div id="tab-categories" style="display:none;">
+        <input type="text" id="newCat" class="input-box" placeholder="ناوی پۆلێن">
+        <button class="btn" onclick="addCategory()">زیادکردن</button>
+        <div id="catListDisplay" style="margin-top:20px;"></div>
+    </div>
+</div>
+
+<div id="printArea" style="display:none;"></div>
+
+<script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB9WPnH0WC6NBqXQ-8fjC-HHnCh4HuCQQM",
+      authDomain: "sistem-3ac1f.firebaseapp.com",
+      projectId: "sistem-3ac1f",
+      storageBucket: "sistem-3ac1f.firebasestorage.app",
+      messagingSenderId: "870905576864",
+      appId: "1:870905576864:web:ef2530373fc392c08ff8c5"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    let cart = [];
+    let isAdmin = false;
+    let currentUserLabel = "";
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            isAdmin = (user.email === "admin@tajzewi.com");
+            currentUserLabel = (user.email === "admin@tajzewi.com") ? "ئەدمین" : (user.email === "haryad@gmail.com" ? "هەریاد" : user.email);
+            
+            document.getElementById("loginScreen").style.display = "none";
+            document.getElementById("sidebar").style.display = "flex";
+            document.getElementById("mainArea").style.display = "block";
+
+            if(isAdmin) document.querySelectorAll('.admin-only').forEach(e => e.style.display = 'block');
+            loadAllData();
+        } else {
+            document.getElementById("loginScreen").style.display = "flex";
+            document.getElementById("sidebar").style.display = "none";
+            document.getElementById("mainArea").style.display = "none";
+        }
+    });
+
+    function login() {
+        auth.signInWithEmailAndPassword(document.getElementById("userEmail").value, document.getElementById("userPassword").value);
+    }
+
+    function logoutUser() {
+        auth.signOut().then(() => { window.location.reload(); });
+    }
+
+    function showTab(t) {
+        document.querySelectorAll('.main-container > div').forEach(d => d.style.display = 'none');
+        document.getElementById('tab-' + t).style.display = 'block';
+    }
+
+    function posSearchAction() {
+        const q = document.getElementById("posSearch").value.toLowerCase();
+        db.collection("products").get().then(snap => {
+            let h = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                if(p.name.toLowerCase().includes(q) || p.barcode === q) {
+                    h += `<div class="stat-card" style="cursor:pointer; padding:10px;" onclick="addToCart('${doc.id}', '${p.name}', ${p.price}, ${p.cost || 0})">${p.name}<br>$${p.price}</div>`;
+                }
+            });
+            document.getElementById("posResults").innerHTML = h;
+        });
+    }
+    document.getElementById("posSearch").addEventListener("input", posSearchAction);
+
+    function addToCart(id, name, price, cost) {
+        const item = cart.find(i => i.id === id);
+        if(item) item.qty++; else cart.push({id, name, price, cost, qty: 1});
+        renderCart();
+    }
+
+    function renderCart() {
+        let h = ""; let t = 0;
+        cart.forEach((i, idx) => {
+            t += (i.price * i.qty);
+            h += `<div style="display:flex; justify-content:space-between;"><span>${i.name} (x${i.qty})</span><span>$${i.price * i.qty} <i class="fas fa-trash" onclick="cart.splice(${idx},1);renderCart()" style="color:red; cursor:pointer;"></i></span></div>`;
+        });
+        document.getElementById("cartTotal").innerText = t;
+        document.getElementById("cartList").innerHTML = h;
+    }
+
+    async function checkout() {
+        if(cart.length === 0) return;
+        const now = new Date();
+        const total = document.getElementById("cartTotal").innerText;
+        
+        let receiptHtml = `<div style="text-align:center; direction:rtl;"><h2>TAJ ZEWI</h2><p>بەروار: ${now.toLocaleString()}<br>کارمەند: ${currentUserLabel}</p><hr>
+            <table style="width:100%"><tr><th>کاڵا</th><th>دانە</th><th>نرخ</th></tr>
+            ${cart.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>$${i.price}</td></tr>`).join('')}
+            </table><hr><h3>کۆی گشتی: $${total}</h3></div>`;
+        
+        document.getElementById("printArea").innerHTML = receiptHtml;
+        window.print();
+
+        for(let item of cart) {
+            const ref = db.collection("products").doc(item.id);
+            const doc = await ref.get();
+            await ref.update({ stock: doc.data().stock - item.qty });
+            await db.collection("sales").add({ name: item.name, price: item.price * item.qty, cost: (item.cost || 0) * item.qty, staff: currentUserLabel, date: now });
+        }
+        cart = []; renderCart();
+    }
+
+    function saveProduct() {
+        db.collection("products").add({
+            barcode: document.getElementById("pBarcode").value,
+            name: document.getElementById("pName").value,
+            category: document.getElementById("pCat").value,
+            price: Number(document.getElementById("pPrice").value),
+            cost: Number(document.getElementById("pCost").value || 0),
+            stock: Number(document.getElementById("pStock").value),
+            date: new Date().toLocaleString()
+        });
+    }
+
+    function saveDebt() {
+        db.collection("debts").add({
+            name: document.getElementById("debtName").value,
+            phone: document.getElementById("debtPhone").value,
+            items: document.getElementById("debtItems").value,
+            amount: Number(document.getElementById("debtAmount").value),
+            returnDate: document.getElementById("debtReturnDate").value,
+            staff: currentUserLabel,
+            recordedAt: new Date().toLocaleString(),
+            status: "active"
+        });
+    }
+
+    function returnDebt(id) {
+        db.collection("debts").doc(id).update({ status: "returned", returnedAt: new Date().toLocaleString(), returnedBy: currentUserLabel });
+    }
+
+    function loadAllData() {
+        db.collection("products").onSnapshot(snap => {
+            let h = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                h += `<tr><td>${p.barcode}</td><td>${p.name}</td><td>${p.stock}</td><td>$${p.price}</td><td>${p.date}</td><td><button onclick="db.collection('products').doc('${doc.id}').delete()">X</button></td></tr>`;
+            });
+            document.getElementById("inventoryTable").innerHTML = h;
+        });
+
+        db.collection("categories").onSnapshot(snap => {
+            let s = ""; snap.forEach(doc => { s += `<option value="${doc.data().name}">${doc.data().name}</option>`; });
+            document.getElementById("pCat").innerHTML = s;
+            document.getElementById("posCatFilter").innerHTML = '<option value="">هەمووی</option>' + s;
+        });
+
+        db.collection("debts").onSnapshot(snap => {
+            let h = "";
+            snap.forEach(doc => {
+                const d = doc.data(); const isRet = d.status === "returned";
+                h += `<div class="stat-card" style="${isRet?'opacity:0.6; border-color:var(--success)':''}">
+                    <b>${d.name}</b> - $${d.amount} <br> کاڵا: ${d.items} <br>
+                    <small>داخلکردن: ${d.recordedAt} (${d.staff})</small><br>
+                    ${isRet ? `<small style="color:var(--success)">گەڕاوەتەوە لەلایەن ${d.returnedBy} لە ${d.returnedAt}</small>` : `<button class="btn" onclick="returnDebt('${doc.id}')">گەڕاندنەوە</button>`}
+                    ${(isRet && isAdmin) ? `<button class="btn btn-red" style="margin-top:5px;" onclick="db.collection('debts').doc('${doc.id}').delete()">سڕینەوەی قەرز</button>` : ''}
+                </div>`;
+            });
+            document.getElementById("debtDisplay").innerHTML = h;
+        });
+
+        db.collection("sales").onSnapshot(snap => {
+            let s = 0; let p = 0; let h = "";
+            snap.forEach(doc => {
+                const d = doc.data(); s += d.price; p += (d.price - (d.cost || 0));
+                h += `<div style="border-bottom:1px solid #333; padding:5px;">${d.name} - $${d.price} (${d.staff}) ${isAdmin ? `<i class="fas fa-trash" style="color:red; cursor:pointer;" onclick="db.collection('sales').doc('${doc.id}').delete()"></i>` : ''}</div>`;
+            });
+            if(isAdmin) {
+                document.getElementById("totalSalesAmt").innerText = "$" + s;
+                document.getElementById("totalProfitAmt").innerText = "$" + (isNaN(p) ? 0 : p);
+            }
+            document.getElementById("salesHistoryList").innerHTML = h;
+        });
+    }
+
+    function addCategory() { db.collection("categories").add({name: document.getElementById("newCat").value}); }
+    function deleteAllSales() { if(confirm("دڵنیای؟")) db.collection("sales").get().then(s => s.forEach(d => d.ref.delete())); }
+    function debtSearchProduct() {
+        const b = document.getElementById("debtBarcode").value;
+        db.collection("products").where("barcode", "==", b).get().then(s => s.forEach(doc => {
+            const p = doc.data();
+            document.getElementById("debtItems").value = p.name;
+            document.getElementById("debtAmount").value = p.price;
+        }));
+    }
+</script>
+</body>
+</html>
