@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAJ ZEWI | Professional POS</title>
+    <title>TAJ ZEWI | Enterprise POS</title>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
@@ -13,42 +13,42 @@
     <style>
         :root { --primary: #d4af37; --bg: #0a0a0b; --card: #161618; --text: #e1e1e1; --accent: #1e1e20; --danger: #ff4444; --success: #4CAF50; }
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: row; height: 100vh; overflow: hidden; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
         
-        /* Sidebar Responsive */
-        .sidebar { width: 260px; background: var(--card); border-left: 1px solid var(--accent); padding: 15px; display: flex; flex-direction: column; transition: 0.3s; }
-        .nav-link { padding: 12px; cursor: pointer; border-radius: 8px; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        /* Sidebar - Same Style for Mobile & PC */
+        .sidebar { width: 240px; background: var(--card); border-left: 1px solid var(--accent); padding: 15px; display: flex; flex-direction: column; flex-shrink: 0; }
+        .nav-link { padding: 12px; cursor: pointer; border-radius: 8px; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); text-decoration: none; transition: 0.3s; }
         .nav-link:hover { background: var(--accent); color: var(--primary); }
+        .nav-link i { width: 20px; text-align: center; }
 
         /* Main Content */
-        .main-container { flex: 1; padding: 15px; overflow-y: auto; width: 100%; }
+        .main-container { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
         .stat-card { background: var(--card); padding: 15px; border-radius: 12px; border-bottom: 3px solid var(--primary); margin-bottom: 15px; }
-        .input-box { background: var(--bg); border: 1px solid var(--accent); padding: 12px; color: white; border-radius: 8px; width: 100%; margin-bottom: 10px; font-size: 16px; }
+        .input-box { background: var(--bg); border: 1px solid var(--accent); padding: 12px; color: white; border-radius: 8px; width: 100%; margin-bottom: 10px; font-size: 15px; }
         .btn { background: var(--primary); color: black; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; }
         
-        /* Grid for Mobile */
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        /* Mobile Responsive adjustments */
         @media (max-width: 768px) {
             body { flex-direction: column; }
             .sidebar { width: 100%; height: auto; flex-direction: row; overflow-x: auto; padding: 10px; border-left: none; border-bottom: 1px solid var(--accent); }
-            .nav-link { white-space: nowrap; padding: 8px 15px; }
-            .grid-2 { grid-template-columns: 1fr; }
+            .nav-link { white-space: nowrap; margin-bottom: 0; margin-left: 10px; }
+            .main-container { padding: 10px; }
         }
 
-        /* Table Styling */
-        .table-wrapper { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-        th, td { padding: 10px; text-align: right; border-bottom: 1px solid var(--accent); }
+        /* Tables */
+        .table-wrapper { overflow-x: auto; background: var(--card); border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--accent); }
+        th { background: var(--accent); color: var(--primary); }
 
-        #reader { width: 100%; max-width: 350px; margin: auto; border-radius: 10px; display: none; }
+        #reader { width: 100%; max-width: 350px; margin: 10px auto; border-radius: 10px; overflow: hidden; border: 2px solid var(--primary); display: none; }
 
         /* Receipt Style */
-        #printArea { display: none; font-family: 'Courier New', monospace; padding: 10px; width: 300px; color: #000; background: #fff; direction: rtl; }
-        @media print {
-            body * { visibility: hidden; }
-            #printArea, #printArea * { visibility: visible; }
-            #printArea { position: absolute; left: 0; top: 0; display: block !important; }
-        }
+        #printArea { display: none; width: 300px; padding: 10px; color: #000; background: #fff; direction: rtl; }
+        @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { position: absolute; left: 0; top: 0; display: block !important; } }
+        
+        .admin-only { display: none; }
+        .dev-info { font-size: 11px; color: #666; text-align: center; margin-top: auto; padding-top: 20px; border-top: 1px solid var(--accent); line-height: 1.5; }
     </style>
 </head>
 <body>
@@ -56,82 +56,107 @@
 <div id="loginScreen" style="position:fixed; inset:0; background:var(--bg); display:flex; justify-content:center; align-items:center; z-index:9999;">
     <div style="background:var(--card); padding:30px; border-radius:15px; width:90%; max-width:350px; border:1px solid var(--primary);">
         <h2 style="text-align:center; color:var(--primary);">TAJ ZEWI LOGIN</h2>
-        <input type="email" id="userEmail" class="input-box" placeholder="Email">
-        <input type="password" id="userPassword" class="input-box" placeholder="Password">
-        <button class="btn" onclick="login()">Enter</button>
+        <input type="email" id="userEmail" class="input-box" placeholder="ئیمەیڵ">
+        <input type="password" id="userPassword" class="input-box" placeholder="پاسۆرد">
+        <button class="btn" onclick="login()">چوونەژوورەوە</button>
     </div>
 </div>
 
 <div class="sidebar" id="sidebar" style="display:none;">
-    <div class="nav-link" onclick="showTab('pos')"><i class="fas fa-shopping-cart"></i> فرۆشتن</div>
-    <div class="nav-link" onclick="showTab('inventory')"><i class="fas fa-warehouse"></i> کۆگا</div>
-    <div class="nav-link" onclick="showTab('debts')"><i class="fas fa-user-clock"></i> قەرزەکان</div>
-    <div class="nav-link" onclick="showTab('reports')"><i class="fas fa-chart-line"></i> داهات</div>
-    <button class="btn btn-red" onclick="logoutUser()" style="margin-top:auto; background:#333; color:red;">دەرچوون</button>
+    <h3 style="color:var(--primary); text-align:center; margin-top:0;">TAJ ZEWI</h3>
+    <div class="nav-link" onclick="showTab('pos')"><i class="fas fa-cash-register"></i> فرۆشتن</div>
+    <div class="nav-link" onclick="showTab('inventory')"><i class="fas fa-boxes"></i> کۆگا</div>
+    <div class="nav-link" onclick="showTab('categories')"><i class="fas fa-tags"></i> پۆلێنەکان</div>
+    <div class="nav-link" onclick="showTab('debts')"><i class="fas fa-hand-holding-usd"></i> قەرزەکان</div>
+    <div class="nav-link" onclick="showTab('reports')"><i class="fas fa-chart-bar"></i> داهات</div>
+    
+    <div class="dev-info">
+        Developed by Haryad Khalid<br>
+        <span style="direction: ltr; display: inline-block;">0776 692 47 32</span>
+    </div>
+    <button class="btn" onclick="logoutUser()" style="background:#222; color:var(--danger); margin-top:10px; font-size:12px;">Logout</button>
 </div>
 
 <div id="mainArea" class="main-container" style="display:none;">
     <div id="reader"></div>
 
     <div id="tab-pos">
-        <button class="btn" style="margin-bottom:10px;" onclick="startScanner('pos')"><i class="fas fa-barcode"></i> سکان</button>
-        <input type="text" id="posSearch" class="input-box" placeholder="ناوی کاڵا..." oninput="posSearchAction()">
-        <div id="posResults" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:5px;"></div>
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; margin-bottom:10px;">
+            <input type="text" id="posSearch" class="input-box" placeholder="گەڕان بە ناو یان بارکۆد..." oninput="posSearchAction()">
+            <button class="btn" style="width:50px;" onclick="startScanner('pos')"><i class="fas fa-camera"></i></button>
+        </div>
+        <select id="posCatFilter" class="input-box" onchange="posSearchAction()"><option value="">هەموو پۆلێنەکان</option></select>
+        <div id="posResults" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:8px; margin-bottom:20px;"></div>
         
-        <div class="stat-card" style="margin-top:15px;">
-            <h4>سەبەتە</h4>
-            <div id="cartList"></div>
-            <h3 style="border-top:1px solid #333; padding-top:10px;">کۆ: $<span id="cartTotal">0</span></h3>
-            <button class="btn" style="background:var(--success)" onclick="processSale(true)">وەسڵ و فرۆشتن</button>
+        <div class="stat-card">
+            <h4>سەبەتەی فرۆشتن</h4>
+            <div class="table-wrapper">
+                <table style="min-width: 100%;">
+                    <thead><tr><th>کاڵا</th><th>دانە</th><th>نرخ</th><th>کۆ</th></tr></thead>
+                    <tbody id="cartItemsList"></tbody>
+                </table>
+            </div>
+            <h3 style="text-align:left;">کۆی گشتی: $<span id="cartTotal">0</span></h3>
+            <button class="btn" style="background:var(--success)" onclick="processSale()">تۆمارکردنی فرۆشتن و وەسڵ</button>
         </div>
     </div>
 
     <div id="tab-inventory" style="display:none;">
         <div class="stat-card">
-            <h4>زیادکردنی کاڵا</h4>
-            <div class="grid-2">
-                <input type="text" id="pBarcode" class="input-box" placeholder="بارکۆد">
-                <input type="text" id="pName" class="input-box" placeholder="ناو">
-                <input type="number" id="pPrice" class="input-box" placeholder="نرخی فرۆشتن">
-                <input type="number" id="pCost" class="input-box" placeholder="تێچوو">
+            <h4>کاڵای نوێ</h4>
+            <div style="display:grid; grid-template-columns: 1fr auto; gap:10px;">
+                <input type="text" id="pBarcode" class="input-box" placeholder="بارکۆد بنوسە یان سکانی بکە">
+                <button class="btn" style="width:50px; height:45px;" onclick="startScanner('inventory')"><i class="fas fa-camera"></i></button>
+            </div>
+            <input type="text" id="pName" class="input-box" placeholder="ناوی کاڵا">
+            <select id="pCat" class="input-box"></select>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <input type="number" id="pPrice" class="input-box" placeholder="نرخ">
                 <input type="number" id="pStock" class="input-box" placeholder="بڕ">
             </div>
             <button class="btn" onclick="saveProduct()">پاشەکەوتکردن</button>
         </div>
         <div class="table-wrapper">
-            <table>
-                <thead><tr><th>ناو</th><th>بڕ</th><th>نرخ</th><th>بەرواری داخلکردن</th><th>سڕینەوە</th></tr></thead>
-                <tbody id="inventoryTable"></tbody>
-            </table>
+            <table id="inventoryTable"></table>
         </div>
+    </div>
+
+    <div id="tab-categories" style="display:none;">
+        <div class="stat-card">
+            <h4>پۆلێنی نوێ</h4>
+            <input type="text" id="newCatName" class="input-box" placeholder="ناوی پۆلێن">
+            <button class="btn" onclick="addCategory()">زیادکردن</button>
+        </div>
+        <div id="categoriesList" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;"></div>
     </div>
 
     <div id="tab-debts" style="display:none;">
         <div class="stat-card">
-            <h4>قەرزی نوێ</h4>
-            <input type="text" id="debtName" class="input-box" placeholder="ناوی کڕیار">
+            <h4>تۆمارکردنی قەرز</h4>
+            <input type="text" id="debtBarcode" class="input-box" placeholder="بارکۆدی کاڵا (ئارەزوومەندانە)" oninput="debtSearchProduct()">
+            <input type="text" id="debtCustomer" class="input-box" placeholder="ناوی کڕیار">
+            <input type="text" id="debtPhone" class="input-box" placeholder="ژمارە تەلەفۆن">
             <input type="number" id="debtAmount" class="input-box" placeholder="بڕی قەرز $">
-            <input type="text" id="debtNote" class="input-box" placeholder="تێبینی / کاڵا">
+            <input type="text" id="debtItem" class="input-box" placeholder="کاڵاکە">
             <button class="btn" onclick="saveDebt()">تۆمارکردن</button>
         </div>
         <div id="debtDisplay"></div>
     </div>
 
     <div id="tab-reports" style="display:none;">
-        <div class="grid-2">
-            <div class="stat-card"><h5>کۆی فرۆش</h5><h2 id="totalSalesAmt">$0</h2></div>
-            <div class="stat-card"><h5>قازانج</h5><h2 id="totalProfitAmt" style="color:var(--success)">$0</h2></div>
+        <input type="text" id="reportSearch" class="input-box" placeholder="گەڕان لە وەسڵەکان بە ناو یان بارکۆد..." oninput="filterReports()">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div class="stat-card"><h5>کۆی داهات</h5><h3 id="totalSalesAmt">$0</h3></div>
+            <div class="stat-card"><h5>وەسڵەکان</h5><h3 id="totalReceiptsCount">0</h3></div>
         </div>
-        <div class="stat-card">
-            <h4>مێژووی وەسڵەکان</h4>
-            <div id="salesHistoryList"></div>
-        </div>
+        <div id="salesHistoryList"></div>
     </div>
 </div>
 
 <div id="printArea"></div>
 
 <script>
+    // Firebase Setup
     const firebaseConfig = {
       apiKey: "AIzaSyB9WPnH0WC6NBqXQ-8fjC-HHnCh4HuCQQM",
       authDomain: "sistem-3ac1f.firebaseapp.com",
@@ -140,16 +165,19 @@
       messagingSenderId: "870905576864",
       appId: "1:870905576864:web:ef2530373fc392c08ff8c5"
     };
-
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const auth = firebase.auth();
+
     let cart = [];
+    let isAdmin = false;
     let currentUserLabel = "";
     let html5QrCode = null;
 
+    // --- Auth ---
     auth.onAuthStateChanged(user => {
         if (user) {
+            isAdmin = (user.email === "admin@tajzewi.com");
             currentUserLabel = user.email.split('@')[0];
             document.getElementById("loginScreen").style.display = "none";
             document.getElementById("sidebar").style.display = "flex";
@@ -161,28 +189,39 @@
     function login() { auth.signInWithEmailAndPassword(document.getElementById("userEmail").value, document.getElementById("userPassword").value); }
     function logoutUser() { auth.signOut().then(() => location.reload()); }
 
-    // Scanner
-    function startScanner(type) {
+    // --- Scanner ---
+    function startScanner(target) {
         document.getElementById('reader').style.display = 'block';
         if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
         html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (text) => {
-            if (type === 'pos') autoAddToCart(text);
-            else document.getElementById('pBarcode').value = text;
+            if(target === 'pos') { document.getElementById('posSearch').value = text; posSearchAction(); }
+            else if(target === 'inventory') { document.getElementById('pBarcode').value = text; }
             stopScanner();
         });
     }
-    function stopScanner() { if(html5QrCode) html5QrCode.stop().then(()=> document.getElementById('reader').style.display='none'); }
+    function stopScanner() { if(html5QrCode) html5QrCode.stop().then(() => document.getElementById('reader').style.display = 'none'); }
 
-    // POS Logic
-    async function autoAddToCart(barcode) {
-        const snap = await db.collection("products").where("barcode", "==", barcode).get();
-        if(!snap.empty) { const p = snap.docs[0]; addToCart(p.id, p.data().name, p.data().price, p.data().cost); }
+    // --- POS Logic ---
+    function addToCart(id, name, price, barcode) {
+        const item = cart.find(i => i.id === id);
+        if(item) item.qty++; else cart.push({id, name, price, barcode, qty: 1});
+        renderCart();
     }
 
-    function addToCart(id, name, price, cost) {
-        const item = cart.find(i => i.id === id);
-        if(item) item.qty++; else cart.push({id, name, price, cost, qty: 1});
-        renderCart();
+    function renderCart() {
+        let h = ""; let t = 0;
+        const now = new Date();
+        cart.forEach((i, idx) => {
+            t += (i.price * i.qty);
+            h += `<tr>
+                <td>${i.name}<br><small>${now.toLocaleDateString()}</small></td>
+                <td><button onclick="changeQty(${idx},1)">+</button> ${i.qty} <button onclick="changeQty(${idx},-1)">-</button></td>
+                <td>$${i.price}</td>
+                <td>$${(i.price * i.qty).toFixed(2)}</td>
+            </tr>`;
+        });
+        document.getElementById("cartTotal").innerText = t.toFixed(2);
+        document.getElementById("cartItemsList").innerHTML = h;
     }
 
     function changeQty(idx, amt) {
@@ -191,70 +230,60 @@
         renderCart();
     }
 
-    function renderCart() {
-        let h = ""; let t = 0;
-        cart.forEach((i, idx) => {
-            t += (i.price * i.qty);
-            h += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; background:#1e1e20; padding:8px; border-radius:8px;">
-                    <div><b>${i.name}</b><br><small>$${i.price} x ${i.qty}</small></div>
-                    <div>
-                        <button onclick="changeQty(${idx}, 1)" style="padding:5px 10px; background:var(--primary); border:none; border-radius:4px;">+</button>
-                        <button onclick="changeQty(${idx}, -1)" style="padding:5px 10px; background:#444; color:white; border:none; border-radius:4px;">-</button>
-                    </div>
-                  </div>`;
-        });
-        document.getElementById("cartTotal").innerText = t.toFixed(2);
-        document.getElementById("cartList").innerHTML = h;
-    }
-
     async function processSale() {
         if(cart.length === 0) return;
         const now = new Date();
-        const dateStr = now.toLocaleDateString('ku-IQ');
-        const timeStr = now.toLocaleTimeString('ku-IQ');
         const total = document.getElementById("cartTotal").innerText;
 
-        // Save Sale
-        const saleRef = await db.collection("sales").add({
+        const saleData = {
             items: cart,
             total: Number(total),
             user: currentUserLabel,
             timestamp: firebase.firestore.Timestamp.fromDate(now),
-            dateStr: dateStr,
-            timeStr: timeStr
-        });
+            dateStr: now.toLocaleDateString('ku-IQ'),
+            timeStr: now.toLocaleTimeString('ku-IQ')
+        };
 
-        // Print Receipt
-        let p = `<h3>TAJ ZEWI</h3><p>یوسەر: ${currentUserLabel}<br>${dateStr} | ${timeStr}</p><hr>`;
-        cart.forEach(i => { p += `<p>${i.name} x${i.qty} = $${(i.price*i.qty).toFixed(2)}</p>`; });
-        p += `<hr><h4>کۆی گشتی: $${total}</h4>`;
+        await db.collection("sales").add(saleData);
+        
+        // Print
+        let p = `<div style="text-align:center;"><h2>TAJ ZEWI</h2><p>کارمەند: ${currentUserLabel}<br>${saleData.dateStr} | ${saleData.timeStr}</p><hr>`;
+        cart.forEach(i => p += `<p>${i.name} (${i.qty} دانە) - کۆ: $${(i.price*i.qty).toFixed(2)}</p>`);
+        p += `<hr><h3>کۆی گشتی: $${total}</h3></div>`;
         document.getElementById("printArea").innerHTML = p;
         window.print();
 
         cart = []; renderCart();
     }
 
-    // Inventory
+    // --- Inventory & Categories ---
+    function addCategory() {
+        const name = document.getElementById("newCatName").value;
+        if(name) db.collection("categories").add({name: name});
+    }
+
     function saveProduct() {
         db.collection("products").add({
             barcode: document.getElementById("pBarcode").value,
             name: document.getElementById("pName").value,
+            category: document.getElementById("pCat").value,
             price: Number(document.getElementById("pPrice").value),
-            cost: Number(document.getElementById("pCost").value),
             stock: Number(document.getElementById("pStock").value),
-            user: currentUserLabel,
-            createdAt: new Date().toLocaleString('ku-IQ')
+            createdAt: new Date().toLocaleString('ku-IQ'),
+            user: currentUserLabel
         });
     }
 
-    // Debts
+    // --- Debts ---
     function saveDebt() {
         db.collection("debts").add({
-            name: document.getElementById("debtName").value,
+            barcode: document.getElementById("debtBarcode").value,
+            customer: document.getElementById("debtCustomer").value,
+            phone: document.getElementById("debtPhone").value,
             amount: Number(document.getElementById("debtAmount").value),
-            note: document.getElementById("debtNote").value,
+            item: document.getElementById("debtItem").value,
             status: "active",
-            user: currentUserLabel,
+            recordedBy: currentUserLabel,
             recordedAt: new Date().toLocaleString('ku-IQ')
         });
     }
@@ -267,45 +296,100 @@
         });
     }
 
+    function debtSearchProduct() {
+        const b = document.getElementById("debtBarcode").value;
+        db.collection("products").where("barcode", "==", b).get().then(s => s.forEach(doc => {
+            document.getElementById("debtItem").value = doc.data().name;
+            document.getElementById("debtAmount").value = doc.data().price;
+        }));
+    }
+
+    // --- Load & Filters ---
     function loadAllData() {
-        // Products
+        // Load Categories
+        db.collection("categories").onSnapshot(snap => {
+            let options = '<option value="">هەموو پۆلێنەکان</option>';
+            let list = "";
+            snap.forEach(doc => {
+                options += `<option value="${doc.data().name}">${doc.data().name}</option>`;
+                list += `<div class="stat-card" style="display:flex; justify-content:space-between;">${doc.data().name} <i class="fas fa-trash" onclick="db.collection('categories').doc('${doc.id}').delete()"></i></div>`;
+            });
+            document.getElementById("pCat").innerHTML = options;
+            document.getElementById("posCatFilter").innerHTML = options;
+            document.getElementById("categoriesList").innerHTML = list;
+        });
+
+        // Load Inventory
         db.collection("products").onSnapshot(snap => {
-            let h = "";
+            let h = "<thead><tr><th>ناو</th><th>بڕ</th><th>نرخ</th><th>بەروار</th></tr></thead><tbody>";
             snap.forEach(doc => {
                 const p = doc.data();
-                h += `<tr><td>${p.name}</td><td>${p.stock}</td><td>$${p.price}</td><td><small>${p.createdAt}</small></td><td><button onclick="db.collection('products').doc('${doc.id}').delete()" style="color:red; background:none; border:none;">X</button></td></tr>`;
+                h += `<tr><td>${p.name}</td><td>${p.stock}</td><td>$${p.price}</td><td><small>${p.createdAt}</small></td></tr>`;
             });
-            document.getElementById("inventoryTable").innerHTML = h;
+            document.getElementById("inventoryTable").innerHTML = h + "</tbody>";
         });
 
-        // Sales Reports
-        db.collection("sales").orderBy("timestamp", "desc").onSnapshot(snap => {
-            let h = ""; let totalS = 0;
-            snap.forEach(doc => {
-                const s = doc.data();
-                totalS += s.total;
-                h += `<div style="border-bottom:1px solid #333; padding:10px;">
-                        <div style="display:flex; justify-content:space-between;"><b>وەسڵ: $${s.total}</b> <button onclick="db.collection('sales').doc('${doc.id}').delete()" style="color:red; border:none; background:none;">سڕینەوە</button></div>
-                        <small>${s.dateStr} ${s.timeStr} | لەلایەن: ${s.user}</small>
-                      </div>`;
-            });
-            document.getElementById("totalSalesAmt").innerText = "$" + totalS.toFixed(2);
-            document.getElementById("salesHistoryList").innerHTML = h;
-        });
-
-        // Debts
+        // Load Debts
         db.collection("debts").onSnapshot(snap => {
             let h = "";
             snap.forEach(doc => {
-                const d = doc.data();
-                const isRet = d.status === "returned";
-                h += `<div class="stat-card" style="${isRet ? 'opacity:0.5' : ''}">
-                        <b>${d.name} : $${d.amount}</b><br>
-                        <small>تۆمارکەر: ${d.user} (${d.recordedAt})</small><br>
-                        ${isRet ? `<small style="color:var(--success)">گەڕاوەتەوە لەلایەن: ${d.returnedBy} (${d.returnedAt})</small>` : `<button class="btn" onclick="returnDebt('${doc.id}')" style="margin-top:5px; height:30px; padding:0;">گەڕاندنەوە</button>`}
-                      </div>`;
+                const d = doc.data(); const isRet = d.status === "returned";
+                h += `<div class="stat-card" style="${isRet ? 'border-color:var(--success); opacity:0.7;' : ''}">
+                    <b>${d.customer} (${d.phone})</b><br>قەرز: $${d.amount} - کاڵا: ${d.item}<br>
+                    <small>تۆمارکرا لەلایەن: ${d.recordedBy} (${d.recordedAt})</small><br>
+                    ${isRet ? `<small style="color:var(--success)">گەڕاوەتەوە: ${d.returnedBy} (${d.returnedAt})</small>` : `<button class="btn" onclick="returnDebt('${doc.id}')">گەڕاندنەوە</button>`}
+                    ${(isRet && isAdmin) ? `<button class="btn btn-red" style="margin-top:5px;" onclick="db.collection('debts').doc('${doc.id}').delete()">سڕینەوەی یەکجاری</button>` : ''}
+                </div>`;
             });
             document.getElementById("debtDisplay").innerHTML = h;
+        });
+
+        // Reports
+        db.collection("sales").orderBy("timestamp", "desc").onSnapshot(snap => {
+            window.allSales = [];
+            snap.forEach(doc => window.allSales.push({id: doc.id, ...doc.data()}));
+            filterReports();
+        });
+    }
+
+    function filterReports() {
+        const q = document.getElementById("reportSearch").value.toLowerCase();
+        let h = ""; let total = 0;
+        const filtered = window.allSales.filter(s => {
+            const matchName = s.items.some(i => i.name.toLowerCase().includes(q));
+            const matchBarcode = s.items.some(i => i.barcode && i.barcode.includes(q));
+            return matchName || matchBarcode || s.user.includes(q);
+        });
+
+        filtered.forEach(s => {
+            total += s.total;
+            h += `<div class="stat-card">
+                <div style="display:flex; justify-content:space-between;"><b>وەسڵ: $${s.total}</b> <small>${s.dateStr} ${s.timeStr}</small></div>
+                <small>بەکارهێنەر: ${s.user}</small><br>
+                <div style="font-size:11px; margin-top:5px; color:#aaa;">${s.items.map(i => i.name + " x" + i.qty).join(', ')}</div>
+            </div>`;
+        });
+        document.getElementById("totalSalesAmt").innerText = "$" + total.toFixed(2);
+        document.getElementById("totalReceiptsCount").innerText = filtered.length;
+        document.getElementById("salesHistoryList").innerHTML = h;
+    }
+
+    function posSearchAction() {
+        const q = document.getElementById("posSearch").value.toLowerCase();
+        const cat = document.getElementById("posCatFilter").value;
+        db.collection("products").get().then(snap => {
+            let h = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                const matchSearch = p.name.toLowerCase().includes(q) || (p.barcode && p.barcode === q);
+                const matchCat = cat === "" || p.category === cat;
+                if(matchSearch && matchCat) {
+                    h += `<div class="stat-card" style="text-align:center; padding:10px; cursor:pointer;" onclick="addToCart('${doc.id}','${p.name}',${p.price},'${p.barcode}')">
+                        <b style="font-size:12px;">${p.name}</b><br><small>$${p.price}</small>
+                    </div>`;
+                }
+            });
+            document.getElementById("posResults").innerHTML = h;
         });
     }
 
@@ -313,20 +397,6 @@
         document.querySelectorAll('.main-container > div').forEach(d => d.style.display = 'none');
         document.getElementById('tab-' + t).style.display = 'block';
         stopScanner();
-    }
-
-    function posSearchAction() {
-        const q = document.getElementById("posSearch").value.toLowerCase();
-        db.collection("products").get().then(snap => {
-            let h = "";
-            snap.forEach(doc => {
-                const p = doc.data();
-                if(p.name.toLowerCase().includes(q)) {
-                    h += `<div class="stat-card" style="padding:10px; font-size:12px; text-align:center; cursor:pointer;" onclick="addToCart('${doc.id}','${p.name}',${p.price},${p.cost})">${p.name}<br>$${p.price}</div>`;
-                }
-            });
-            document.getElementById("posResults").innerHTML = h;
-        });
     }
 </script>
 </body>
